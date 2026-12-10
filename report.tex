@@ -1,0 +1,111 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,booktabs,listings}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\abovecaptionskip}{6pt}
+\setlength{\belowcaptionskip}{3pt}
+\raggedbottom
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,breaklines=true,showstringspaces=false}
+\begin{document}
+{\small\textsf{ESE 4170 \enspace / \enspace Final Project \enspace / \enspace Fall 2026}}\par
+\vspace{4pt}
+{\LARGE\bfseries Predicting Red Wine Quality\\[2pt]from Physicochemical Measurements\par}
+\section{Introduction}
+Can laboratory measurements distinguish a wine scored 5 by experts from one scored 6? We studied this question using the Portuguese Vinho Verde red wine dataset described by Cortez et al.\ (2009). Each record pairs 11 physicochemical measurements with a quality score derived from expert sensory evaluations. We treated the six observed scores, 3 through 8, as distinct classes. A correct prediction had to match the expert score exactly.
+
+We compared a neural network, a random forest, and Gaussian naive Bayes. The weighted neural network had the highest mean macro-F1 in training-set cross-validation (0.367). The weighted random forest had the highest test macro-F1 (0.326) and correctly classified 160 of 272 test wines (58.8\%).
+
+\section{Exploratory Analysis of the Data Set}
+The 1,599 records had no missing values. We removed 240 exact duplicates across all 11 inputs and the label before splitting the data, so identical records could not appear in both training and testing. Among the 1,359 remaining records, 1,112 (81.8\%) had a score of 5 or 6. Only 10 had a score of 3, and 17 had a score of 8. Overall accuracy therefore gives much more weight to performance on scores 5 and 6.
+
+\begin{center}
+\includegraphics[width=.94\linewidth]{report_materials/figure_1_wine_profiles.png}
+\parbox{.94\linewidth}{\small\textbf{Figure 1.} Expert scores and alcohol content after duplicate removal ($n=1{,}359$). Each box spans the middle 50\% of the alcohol measurements for that score. The line inside the box marks the median.}
+\end{center}
+Median alcohol content rose from 9.6\% for score 5 to 10.5\% for score 6 and 11.6\% for score 7. The distributions overlap: a wine's alcohol content gives some information about its score, but a single cutoff does not cleanly separate neighboring classes.
+
+\newpage
+\section{Methods}
+All three models used fixed acidity, volatile acidity, citric acid, residual sugar, chlorides, free sulfur dioxide, total sulfur dioxide, density, pH, sulphates, and alcohol. We kept all 11 features and the original six class labels. We used scikit-learn for preprocessing, fitting, and evaluation.
+
+\subsection*{Weighted artificial neural network}
+The network maps the inputs through a hidden layer of 32 rectified linear units to six softmax outputs. It predicts the score with the highest output probability. Adam minimizes a weighted cross-entropy loss with an L2 penalty. For a training sample of class $c$, the weight is $n/(6n_c)$, where $n$ is the number of training samples in the current fit and $n_c$ is its class count. This gives each observed class equal total weight in the loss. We used an L2 penalty parameter of 0.1, an initial learning rate of 0.001, and a limit of 2,000 epochs. The optimizer monitors training loss with a no-improvement setting of 30 epochs.
+
+\subsection*{Weighted random forest}
+The forest fits 500 decision trees to bootstrap samples. At each split, a tree considers a random subset of the features (the square root of the feature count, rounded down). We used inverse-frequency class weights, a maximum depth of 10, and at least four training samples per leaf. The latter two settings limit how finely a tree can partition the training data. The forest averages the trees' estimated class probabilities and predicts the class with the highest average.
+
+\subsection*{Gaussian naive Bayes}
+For each score, Gaussian naive Bayes estimates a mean and variance for each feature. It treats the features as independent given the score, multiplies their Gaussian likelihoods by the class prior, and predicts the score with the highest posterior probability. We estimated the priors from training frequencies and used variance smoothing of $10^{-11}$ to stabilize very small variance estimates.
+
+\subsection*{Preprocessing and model selection}
+For the network and naive Bayes, a scikit-learn pipeline centered each feature and scaled it to unit variance using the current training fold. The forest used the original feature values because its splits depend on their order. Class weights for the network and forest were calculated from the data available to each fit.
+
+We retained the three configurations with the highest mean training-fold macro-F1 among the five model families explored during development. The submitted script evaluates these fixed configurations on the original folds and refits each on the full training set. The cross-validation results therefore describe tuning performance on those folds.
+
+\newpage
+\section{Results and Analysis}
+\textbf{Evaluation.} A stratified 80/20 split gave 1,087 training wines and 272 test wines. We used five shuffled, stratified folds within the training set. The split and the folds both used seed 42. All models predicted the same 272 test cases. This split had also been inspected during development, which limits how strongly it supports claims about new data.
+
+Accuracy is the fraction of wines assigned exactly the expert score. For each score, recall is the fraction of wines of that score that the model identifies correctly. Balanced accuracy averages these six recalls. Our selection metric, macro-F1, first combines precision and recall for each score using their harmonic mean, then averages the six F1 values with equal weight. A class with no correct predictions contributes zero.
+
+\begin{center}
+\parbox{\linewidth}{\small\textbf{Table 1.} Training cross-validation and held-out test results. The $\pm$ values are standard deviations across the five training folds. Bold marks the highest value in each column.}\par
+\smallskip
+{\small\begin{tabular}{@{}lrrrr@{}}\toprule
+& Training CV & \multicolumn{3}{c}{Test set ($n=272$)}\\
+\cmidrule(lr){3-5}
+Model & Macro-F1 & Accuracy & Balanced accuracy & Macro-F1\\ \midrule
+Weighted ANN & $\mathbf{0.367}\pm0.064$ & 50.4\% & \textbf{35.3\%} & 0.304\\
+Weighted random forest & $0.342\pm0.068$ & \textbf{58.8\%} & 33.3\% & \textbf{0.326}\\
+Gaussian naive Bayes & $0.347\pm0.064$ & 54.4\% & 30.1\% & 0.295\\ \bottomrule
+\end{tabular}}
+\end{center}
+The network had the highest mean cross-validation macro-F1. The gap between the network and the forest was smaller than the fold standard deviation for either model. On the test set the forest led the network by 0.022 in macro-F1 and classified 23 more wines correctly. Gaussian naive Bayes ranked second in test accuracy and third in macro-F1. This difference in rankings reflects how the metrics weight common and rare scores.
+
+\begin{center}
+\includegraphics[width=.92\linewidth]{report_materials/figure_2_class_recall.png}
+\parbox{.94\linewidth}{\small\textbf{Figure 2.} Test recall for each true score. Counts under the scores give the denominators. Points are offset horizontally so identical recall values remain visible.}
+\end{center}
+The network recovered 6 of the 11 score-4 wines, compared with 2 for the forest. It also assigned score 4 to 27 wines of other scores, giving a precision of only $6/33=18.2\%$ for that class. The forest identified 82 of 116 score-5 wines, compared with 66 for the network. Stronger performance on this common score contributed to the forest's higher overall accuracy.
+
+\newpage
+\subsection*{How far were the predictions from the expert scores?}
+\begin{center}
+\includegraphics[width=\linewidth]{figures/confusion_matrices.png}
+\parbox{\linewidth}{\small\textbf{Figure 3.} Test confusion matrices. Rows give the expert score and columns give the prediction. Cell counts on the diagonal are exact matches.}
+\end{center}
+The largest two-way confusion for the forest was between scores 5 and 6. It predicted 6 for 24 wines scored 5 and predicted 5 for 32 wines scored 6. Together, these two cells account for half of its 112 errors. Across all six classes, 100 of its errors were off by one point. Including its 160 exact matches, 260 of 272 predictions (95.6\%) were within one point. The distinction matters for this ordered target: predicting a 6 for a 5 and predicting an 8 for a 5 both count as one error in Table 1.
+
+\section{Conclusions}
+The laboratory measurements helped identify the broad quality range of these red wines. The weighted random forest gave the most exact matches on the test set, while the weighted neural network recovered more of the relatively rare score-4 wines. The network ranked first under the preselected training criterion of macro-F1. The change in ranking on the test set and the variation across folds make a universal model ranking difficult to justify.
+
+All three classifiers missed both score-3 wines and all three score-8 wines in the test set. With only five test cases across these two extremes, a single additional correct prediction would substantially change their measured recall. More independently evaluated wines at the extremes would help determine whether these models can recognize them reliably.
+
+\textbf{Member contributions}\par
+[Member 1 name] --- [actual contribution]\par
+[Member 2 name] --- [actual contribution]\par
+[Member 3 name] --- [actual contribution]
+
+\subsection*{Reference}
+Cortez, P., Cerdeira, A., Almeida, F., Matos, T., and Reis, J. (2009). Modeling wine preferences by data mining from physicochemical properties. \textit{Decision Support Systems}, 47(4), 547--553. doi:10.1016/j.dss.2009.05.016.
+
+\newpage
+\section{Appendix}
+\subsection*{Running the experiment}
+Place \texttt{wine\_project.py}, \texttt{winequality-red-2.csv}, and \texttt{requirements.txt} in the same directory. From that directory run:
+\begin{lstlisting}
+python -m pip install -r requirements.txt
+python wine_project.py
+\end{lstlisting}
+The script writes predictions and metrics to \texttt{results/} and the confusion matrices to \texttt{figures/}. The following terminal output is from a fresh run (scikit-learn 1.8.0).
+{\fontsize{7.3}{9}\selectfont\begin{verbatim}
+                   Model  CV macro-F1  CV std  Test accuracy  Test balanced accuracy  Test macro-F1
+          ANN (balanced)       0.3666  0.0640         0.5037                  0.3533         0.3040
+Random Forest (balanced)       0.3424  0.0677         0.5882                  0.3329         0.3263
+             Gaussian NB       0.3468  0.0641         0.5441                  0.3013         0.2948
+\end{verbatim}}
+\subsection*{Python source}
+\lstinputlisting[language=Python]{wine_project.py}
+\end{document}
+
