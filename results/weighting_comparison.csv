@@ -1,7 +1,8 @@
-Model,Weighted,CV macro-F1,CV std,CV accuracy
-ANN,False,0.29939374845063826,0.03021369025882706,0.5603137022787807
-RBF-SVM,False,0.2946130388324945,0.05215457188634617,0.5915993742865598
-Random Forest,False,0.2791023976062235,0.016981615568769804,0.6044434109838075
-ANN,True,0.3665928846285239,0.06401779976515835,0.5078848349046632
-RBF-SVM,True,0.32588586875520453,0.06016229242209932,0.4775208218830592
-Random Forest,True,0.32505566901353655,0.052973367294758565,0.569509153172959
+Model,Weighted,CV macro-F1,CV std,CV accuracy,Fold macro-F1,Fold accuracy,Fold settings
+ANN,False,0.28214053397859074,0.02295962059708313,0.5777491227328457,0.2637 | 0.2936 | 0.2560 | 0.3203 | 0.2771,0.5367 | 0.6055 | 0.5438 | 0.6590 | 0.5438,"alpha=0.1; hidden_layer_sizes=(16,); learning_rate_init=0.001 | alpha=1.0; hidden_layer_sizes=(16,); learning_rate_init=0.01 | alpha=0.1; hidden_layer_sizes=(32,); learning_rate_init=0.001 | alpha=1.0; hidden_layer_sizes=(64,); learning_rate_init=0.001 | alpha=0.1; hidden_layer_sizes=(32,); learning_rate_init=0.01"
+RBF-SVM,False,0.28194871783964803,0.02955257143868044,0.5437914852238617,0.3030 | 0.2517 | 0.2663 | 0.3294 | 0.2593,0.5321 | 0.4541 | 0.5530 | 0.6498 | 0.5300,C=1000; gamma=0.01 | C=1000; gamma=0.1 | C=10; gamma=scale | C=100; gamma=0.01 | C=100; gamma=1
+Random Forest,False,0.28798036127805404,0.020951693354140558,0.6090559337081977,0.2842 | 0.2637 | 0.2813 | 0.3271 | 0.2835,0.5963 | 0.5780 | 0.5991 | 0.6636 | 0.6083,max_depth=10; min_samples_leaf=1 | max_depth=10; min_samples_leaf=1 | max_depth=None; min_samples_leaf=1 | max_depth=10; min_samples_leaf=1 | max_depth=10; min_samples_leaf=1
+ANN,True,0.3538001383657162,0.05567538982656786,0.4950238870333573,0.3020 | 0.2764 | 0.4118 | 0.3679 | 0.4109,0.4266 | 0.4725 | 0.5115 | 0.5207 | 0.5438,"alpha=1.0; hidden_layer_sizes=(64,); learning_rate_init=0.01 | alpha=1.0; hidden_layer_sizes=(64,); learning_rate_init=0.001 | alpha=1.0; hidden_layer_sizes=(64,); learning_rate_init=0.01 | alpha=1.0; hidden_layer_sizes=(64,); learning_rate_init=0.01 | alpha=0.01; hidden_layer_sizes=(16,); learning_rate_init=0.01"
+RBF-SVM,True,0.3148550799491584,0.033343397957426,0.49497738130469704,0.3275 | 0.2703 | 0.3232 | 0.3658 | 0.2875,0.4862 | 0.4633 | 0.5346 | 0.4931 | 0.4977,C=10; gamma=scale | C=100; gamma=0.01 | C=10; gamma=scale | C=1000; gamma=0.001 | C=10; gamma=scale
+Random Forest,True,0.3319079322910433,0.06156660734416417,0.5603390690398682,0.3923 | 0.2739 | 0.2782 | 0.4198 | 0.2953,0.5275 | 0.5046 | 0.5530 | 0.6267 | 0.5899,max_depth=None; min_samples_leaf=8 | max_depth=None; min_samples_leaf=8 | max_depth=None; min_samples_leaf=4 | max_depth=None; min_samples_leaf=4 | max_depth=10; min_samples_leaf=4
+Baseline (always 5),False,0.09926784285068031,0.00039308021628942075,0.4241068786200482,0.0989 | 0.0989 | 0.1000 | 0.0992 | 0.0992,0.4220 | 0.4220 | 0.4286 | 0.4240 | 0.4240,

@@ -5,6 +5,17 @@ Predict the six original red wine scores (3 through 8) from 11 physicochemical m
     python -m pip install -r requirements.txt
     python wine_project.py
 
-After removing exact duplicates, the script uses a stratified split of 1,087 training and 272 test wines (seed 42). On five stratified training folds it compares fixed ANN, RBF-SVM, and entropy random forest configurations with and without inverse-frequency class weights. It refits the weighted versions and evaluates them on the same test wines. The unweighted ANN can reach the specified limit of 2,000 epochs.
+After removing exact duplicates, the script uses a stratified split of 1,087 training and 272 test wines (seed 42). In the final run the test wines play no part in choosing settings. An earlier version of the analysis inspected results on the same split, and Figure 1 and the EDA plots use all records, so the test results are a check on the final models rather than a fully independent confirmation.
 
-The training comparison is in results/weighting_comparison.csv. The weighted models' test metrics, per-class metrics, and row-level predictions are in results/. Running the script regenerates the confusion matrices in figures/ and the class recall plot in report_materials/. Compile report.tex from the repository root to include the supplied EDA figure, the model figures, and the Python listing.
+Settings are chosen with nested cross-validation on the training wines. Each of five outer folds runs its own five-fold grid search (scored by macro-F1) for the ANN, RBF-SVM, and entropy random forest, with and without inverse-frequency class weights; the searched values are in `GRIDS` in `wine_project.py`. For each model, the weighting with the higher nested macro-F1 is kept, the grid search is repeated on all training wines, and the refitted model is evaluated on the test wines. A majority-class baseline (always predicting 5) is reported alongside. An exact McNemar test compares each pair of models, and each model against the baseline, on the test wines. Unweighted ANN fits can reach the limit of 2,000 epochs. A full run takes a few minutes and uses all CPU cores.
+
+Outputs in `results/`:
+
+- `weighting_comparison.csv`: nested-CV scores, per-fold macro-F1 and accuracy, and the settings each outer fold selected
+- `selected_settings.csv`: settings chosen on the full training set
+- `model_comparison.csv`: nested-CV and test metrics, including the baseline
+- `per_class_metrics.csv`, `test_predictions.csv`: class-level metrics and row-level predictions (`row_id` is the row index after duplicate removal, not the line in the original CSV)
+- `mcnemar_tests.csv`: paired exact-accuracy comparisons of the three models with each other and with the baseline on the test wines
+- `environment.txt`: Python version, installed version of every package in requirements.txt, and platform used for the run. Random forest results can differ slightly between platforms, probably because of floating-point tie-breaking between nearly equal splits (not confirmed).
+
+The script also regenerates the confusion matrices in `figures/` and the class recall plot in `report_materials/`. Figure 1 (`report_materials/figure_1_wine_profiles.png`) and the `figures/eda_*.png` plots were made separately. Compile `report.tex` from the repository root (for example `tectonic report.tex`).

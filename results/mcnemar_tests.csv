@@ -1,0 +1,7 @@
+Model A,Model B,Both right,Only A right,Only B right,Exact p-value
+ANN,RBF-SVM,111,26,21,0.5600646295802106
+ANN,Random Forest,117,20,40,0.01348929373119186
+RBF-SVM,Random Forest,112,20,45,0.0026263768106840374
+ANN,Baseline (always 5),66,71,50,0.06859363812061443
+RBF-SVM,Baseline (always 5),61,71,55,0.18122406088142368
+Random Forest,Baseline (always 5),82,75,34,0.00010730058802614813
