@@ -8,23 +8,38 @@
 \raggedbottom
 \lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,breaklines=true,showstringspaces=false}
 \begin{document}
-{\small\textsf{ESE 4170 \enspace / \enspace Final Project \enspace / \enspace Fall 2026}}\par
-\vspace{4pt}
-{\LARGE\bfseries Predicting Red Wine Quality\\[2pt]from Physicochemical Measurements\par}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{1.05in}
+{\large\sffamily ESE 4170 \hfill Fall 2026\par}
+\vspace{0.25in}\hrule\vspace{0.55in}
+{\Huge\bfseries Predicting Red Wine Quality\\[5pt]from Physicochemical\\[5pt]Measurements\par}
+\vspace{0.35in}
+{\large A comparison of neural networks, support vector machines,\\and random forests\par}
+\vfill
+{\large Final Project Report\par}
+\medskip
+[Member 1 name] \quad [Member 2 name] \quad [Member 3 name]\par
+\vspace{0.55in}
+\end{titlepage}
+\setcounter{page}{1}
 \section{Introduction}
-A wine's acidity, sugar content, and alcohol concentration can be measured in a laboratory. Its quality score comes from people tasting it. How closely can the measurements reproduce the score? We investigated this question with the Portuguese Vinho Verde red wine data described by Cortez et al.\ (2009). Each wine has 11 laboratory measurements and a sensory score. The score is the median of at least three expert evaluations. It summarizes the panel's judgment of that wine.
+Machine learning uses patterns in observed data to make predictions about new cases. In this project, the question is whether the chemical measurements of a red wine can help predict the quality score a tasting panel would give it. A model can learn, for example, whether wines with higher alcohol content tend to receive higher scores and whether that relationship changes with acidity. The usefulness of such a pattern depends on how well it predicts the scores of other wines.
 
-We posed this as a supervised classification problem. During training, each classifier sees both the measurements and the expert score. At prediction time, it receives only the measurements and must choose one of the six scores observed in the data, from 3 to 8. We kept the original scores because grouping 5 and 6 together would remove a distinction that accounts for many of the errors. The classes have a natural order. We therefore evaluate exact matches first and then examine how far the incorrect predictions fell from the expert scores.
+\subsection*{Supervised learning and classification}
+Each record in the course dataset pairs 11 laboratory measurements with an expert quality score. The measurements, including alcohol content, volatile acidity, and residual sugar, are the model's \emph{features}. The expert score is its \emph{label}. This pairing makes the task supervised learning: during training, the algorithm uses wines with known scores to learn a relationship between the features and the label. Once trained, it receives the same 11 measurements for a new wine and predicts the score before seeing the panel's judgment.
 
-\subsection*{What makes a good prediction?}
-Two questions matter here. The first is how many individual wines receive the correct score. The second is whether the model recognizes each quality level, including uncommon ones. These questions can favor different models. Correcting ten errors on score-5 wines has a visible effect on overall accuracy. Correctly identifying two additional score-4 wines can have a larger effect on recall for that particular class. We chose macro-F1 as the model selection criterion because it gives all six scores equal weight while accounting for both missed cases and false alarms.
+The task is multiclass classification because the prediction must be one of six observed scores: 3, 4, 5, 6, 7, or 8. The scores are ordered, so a prediction of 6 for a wine scored 5 is closer than a prediction of 8. Both predictions count as errors when measuring exact accuracy. We also examine the distance between predicted and expert scores to see how often the classifiers miss by only one level.
 
-\subsection*{Models and main findings}
-We compared three ways of using the same measurements. An artificial neural network (ANN) learns combinations of the inputs. A random forest combines the decisions of many trees that split on individual measurements. Gaussian naive Bayes estimates how likely the measurements are for each possible score. These approaches differ in how they use relationships between features and in how they account for rare scores.
+Consider two wines with the same alcohol content and different expert scores. Any rule based on alcohol alone must give both wines the same prediction. Their acidity or sulphate measurements might help distinguish them. A model learns whether such differences recur across training examples. Evaluating it on other wines matters because a rule that separates one pair may fail on the next. The comparison therefore asks how well each method can use several measurements together to recover distinctions the panel made.
 
-The weighted ANN ranked first in training cross-validation, with a mean macro-F1 of 0.367. On the 272 test wines, the weighted random forest achieved the highest macro-F1 (0.326) and made the most exact predictions (160). It placed a further 100 wines one point from their expert scores. Scores 3 and 8 remained difficult for all three models. We examine the class counts and the individual errors to explain these findings.
+\subsection*{Research question and approach}
+After removing duplicate records, we divided the 1,359 wines into 1,087 training cases and 272 test cases. Using the same partition for every method lets us compare their predictions wine by wine. We compare three ways to learn from the same labeled examples. An artificial neural network (ANN) learns combinations of chemical measurements. A support vector machine (SVM) with a radial basis function kernel learns nonlinear boundaries between pairs of scores. A random forest combines predictions from many trees, each of which divides wines into groups using thresholds on individual measurements. To assess generalization, we compare model configurations using five-fold cross-validation within the training set and evaluate the fitted models on 272 held-out wines.
+
+Most wines in the dataset received a 5 or 6. A model can therefore classify many wines correctly while missing most wines at less common quality levels. We report both accuracy, which counts each wine equally, and macro-F1, which gives each score equal weight and accounts for both missed cases and false assignments. Giving rare classes more weight during training raised cross-validation macro-F1 for all three models. The weighted ANN had the highest mean cross-validation macro-F1 (0.367). On the test set, the weighted random forest correctly classified 158 of 272 wines (58.1\%) and achieved the highest macro-F1 (0.324).
 
 \newpage
+
 \section{Exploratory Analysis of the Data Set}
 The original file contains 1,599 records and no missing values. We removed 240 exact duplicates across the 11 inputs and the score before splitting the data. Otherwise, identical records could appear in training and testing and give an overly favorable estimate of prediction performance. The remaining 1,359 records describe distinct combinations of measurements and expert scores.
 
@@ -45,9 +60,11 @@ Test & 2 & 11 & 116 & 107 & 33 & 3 & 272\\ \bottomrule
 \end{center}
 \textbf{Feature overlap.} Median alcohol content increased from 9.6\% for score 5 to 10.5\% for score 6 and 11.6\% for score 7. Yet the middle half of score-5 wines spanned 9.4--10.2\% alcohol, and the middle half of score-6 wines spanned 9.8--11.4\%. A wine near 10\% alcohol sits within both intervals. Volatile acidity also varied across these groups: the medians were 0.58, 0.49, and 0.37 for scores 5, 6, and 7, respectively. These patterns motivate using several measurements together. The observed associations describe the dataset and do not establish what would happen if a winemaker changed one component.
 
+The full alcohol ranges show how far that overlap extends. The highest alcohol value among score-5 wines was 14.9\%, above the maximum of 14.0\% among score-7 wines. Even a wine at the high end of the alcohol scale can receive a middle score. For the extreme classes, each box summarizes only 10 or 17 records, so its quartiles are sensitive to individual wines.
+
 \newpage
 \section{Methods}
-All models used the same 11 inputs: fixed acidity, volatile acidity, citric acid, residual sugar, chlorides, free sulfur dioxide, total sulfur dioxide, density, pH, sulphates, and alcohol. We used scikit-learn to fit and evaluate the classifiers. For the ANN and Gaussian naive Bayes we centered each feature on its training mean and divided by its training standard deviation. A pipeline estimated these quantities anew inside every training fold and applied them to the corresponding validation fold. The forest used the original units because rescaling a feature preserves the ordering of the candidate tree splits.
+All models used the same 11 inputs: fixed acidity, volatile acidity, citric acid, residual sugar, chlorides, free sulfur dioxide, total sulfur dioxide, density, pH, sulphates, and alcohol. We used scikit-learn to fit and evaluate the classifiers. For the ANN and SVM we centered each feature on its training mean and divided by its training standard deviation. A pipeline estimated these quantities anew inside every training fold and applied them to the corresponding validation fold. The forest used the original units because rescaling a feature preserves the ordering of the candidate tree splits.
 
 \subsection*{Artificial neural network: learning combinations of measurements}
 For each wine the network receives a vector of 11 standardized measurements, $x$. Each of its 32 hidden units forms a weighted sum of these values, adds an intercept, and applies a rectified linear activation:
@@ -58,55 +75,70 @@ A unit can respond to a combination such as higher alcohol and lower volatile ac
 
 The output layer combines the hidden activations into six values $z_c$, one for each score. Softmax converts them to probabilities, $p_c=\exp(z_c)/\sum_{s=3}^{8}\exp(z_s)$. The model predicts the score with the largest probability. During training, an example with true score $c$ contributes a loss proportional to $-\log p_c$. Assigning very little probability to the expert score produces a large loss. Backpropagation computes how each network weight affects this loss, and Adam updates the weights using those gradients.
 
+For example, suppose the network initially assigns probability 0.20 to a wine's expert score. Its unweighted loss for that example is $-\log(0.20)=1.61$. Raising the probability to 0.60 reduces the loss to 0.51. The predicted label can remain the same across an update if the same score still has the largest probability. Training loss can therefore improve even during epochs in which the count of correct predictions stays fixed.
+
 \textbf{Class weights and regularization.} An example from class $c$ receives weight $n/(6n_c)$, where $n$ is the number of records in the current fit and $n_c$ is the number with that score. In the full training set, a score-3 example therefore has about $461/8=57.6$ times the weight of a score-5 example. Across an entire class the weights sum to the same total. Weighting increases the influence of the eight score-3 records but cannot add examples of variation within that class.
 
 We used an L2 penalty parameter of 0.1 to discourage large weights, an initial learning rate of 0.001, and at most 2,000 epochs. The stopping rule monitors training loss with a no-improvement setting of 30 epochs. Cross-validation macro-F1, calculated on the validation folds, served a separate purpose: it determined which configurations to retain.
 
+The network fits 582 parameters: $(11+1)\times32$ weights and biases in the hidden layer and $(32+1)\times6$ in the output layer. In each training fold, many of those parameters can respond to the same small set of rare wines. The L2 penalty discourages a fit that relies on very large weights, while the fold comparison checks whether the resulting decisions transfer to wines excluded from that fit.
+
 \newpage
 \subsection*{Random forest: averaging decisions from many trees}
-A decision tree repeatedly divides the training wines into smaller groups. Each split tests one feature against a threshold. A tree can split first on alcohol and then on volatile acidity within one branch, allowing the effect of acidity on the decision to depend on alcohol. To choose a split, the tree looks for the largest reduction in weighted Gini impurity. If $p_c$ is the weighted fraction of wines of class $c$ at a node, its impurity is $1-\sum_c p_c^2$. A node holding a single class has zero impurity.
+A decision tree repeatedly divides the training wines into smaller groups. Each split tests one feature against a threshold. A tree can split first on alcohol and then on volatile acidity within one branch, allowing the effect of acidity on the decision to depend on alcohol. For each candidate threshold the tree measures the entropy of the current node, $H=-\sum_c p_c\log_2 p_c$, where $p_c$ is the weighted fraction of records with score $c$ and zero terms contribute zero. It chooses the split with the greatest information gain: the parent entropy minus the average child entropy weighted by each child's share of sample weight.
 
-A single deep tree can change substantially if a few training wines change. Our forest grew 500 trees, each from a bootstrap sample drawn with replacement. At a split the algorithm considers a random subset of features, with three candidate features under the square-root setting for 11 inputs. Resampling the records and features gives the trees different opportunities to split. For a new wine, each tree returns its leaf's weighted class proportions. The forest averages those probabilities and predicts the score with the largest average.
+The forest grows 500 trees from bootstrap samples. Each split ordinarily considers three randomly chosen features under the square-root setting for 11 inputs. The trees average their leaf-level class probabilities to make a prediction. Inverse-frequency weights influence splits and leaf probabilities. A maximum depth of 10 and a minimum of four samples per leaf limit how narrowly each tree can partition the training wines.
 
-We used inverse-frequency class weights, a maximum tree depth of 10, and at least four training samples per leaf. The weights allow a split that separates rare scores to count more in the impurity calculation. The depth and leaf-size limits restrict how narrowly a tree can tailor its decisions to small groups of training wines.
+For a simple split calculation, suppose half the weighted records in a node have score 5 and half have score 6. Its entropy is one bit. A threshold that sends all score-5 wines to one child and all score-6 wines to the other leaves both children with zero entropy, a gain of one bit. If each child retains the original fifty-fifty mix, the gain is zero. In the actual forest the same calculation sums over the six possible scores, with absent scores contributing zero.
 
-\subsection*{Gaussian naive Bayes: comparing evidence for each score}
-Gaussian naive Bayes starts with the training frequency of each score, its prior probability $\pi_c$. For each feature $j$ and score $c$, it estimates a mean $\mu_{jc}$ and variance $\sigma^2_{jc}$. For a new wine it selects the score that maximizes
+\subsection*{Support vector machine with a nonlinear RBF kernel}
+For a pair of quality classes, a soft-margin SVM seeks a wide separating margin while allowing some training points to fall inside the margin or on the wrong side of the boundary. A linear SVM would use a single hyperplane in the space of the 11 measurements. The RBF kernel makes a curved boundary possible by comparing the new wine $x$ with training wines $z$:
 \[
-\pi_c\prod_{j=1}^{11}\mathcal{N}(x_j\,;\mu_{jc},\sigma^2_{jc}).
+K(x,z)=\exp\!\left(-\gamma\| x-z\|^2\right).
 \]
-Here $\mathcal{N}$ is a Gaussian density. A measurement close to the typical value for a class generally provides more evidence for that class than one far from its mean, with distance judged relative to the class variance. A rare score starts with a smaller prior, so its feature measurements must provide stronger evidence for it to win.
+For identical feature vectors the kernel is 1. Its value falls toward zero as the squared distance increases. For example, with our $\gamma=0.01$, squared distances of 10 and 100 give similarities of about 0.90 and 0.37. Standardization matters here: a difference of one unit should not carry more weight simply because a feature is recorded on a numerically larger scale.
 
-Multiplying the densities assumes that the inputs are independent once the score is known. Free and total sulfur dioxide illustrate a limitation: even among the score-5 wines, their sample correlation is 0.68. Treating both measurements as independent can give related evidence too much influence. We fitted the class means and variances from training data and used a variance-smoothing parameter of $10^{-11}$ for numerical stability. This model provides a simple way to test how much information the class-specific feature distributions contain.
+The pairwise decision is determined by a weighted sum of kernel similarities to selected training examples, the support vectors, plus an intercept. The kernel computes inner products in an implicit feature space, so the algorithm can learn nonlinear boundaries without explicitly constructing the transformed coordinates. Larger $\gamma$ confines each support vector's influence to a smaller neighborhood. Larger $C$ increases the penalty for margin violations. We used $C=100$, with class weights multiplying the penalty for each class. With six scores, scikit-learn's SVC trains 15 one-versus-one classifiers; their votes determine the predicted score.
+
+The choices of $C$ and $\gamma$ answer different questions. If two nearby training wines have opposite labels, increasing $C$ makes violations of their margins more costly. Changing $\gamma$ alters how rapidly the similarity to each wine fades with distance. The training-fold search considered $C\in\{0.1,1,10,100\}$ and $\gamma$ values of 0.01, 0.1, 1, and the library's scale-based setting. We used the same selected pair of settings in both weighting conditions.
 
 \newpage
 \section{Results and Analysis}
-\subsection*{Evaluation design}
-We reserved 20\% of the deduplicated records for testing and used the other 80\% for model fitting and selection. Within the training set, we used five shuffled, stratified folds. Each fit used four folds for training and the fifth for scoring, so each training wine contributed once to the validation predictions for a configuration. The train/test split and fold assignment used random seed 42. All three final models were refitted on the 1,087 training records and evaluated on the same 272 test wines.
+\subsection*{Evaluation design and metrics}
+We used five shuffled, stratified folds within the 1,087 training wines. Each configuration trained on four folds and predicted the fifth in turn. Seed 42 fixed the 80/20 split and the folds. Earlier training-fold searches compared network sizes, L2 penalties and learning rates for the ANN, and $C$ and $\gamma$ for the SVM. For the forest we retained the earlier structural settings and specified entropy to match the course treatment of information gain. We evaluated all three on the same folds. Because these folds informed development, their scores describe tuning performance.
 
-During development we compared ANN, random forest, Gaussian naive Bayes, support vector machine, and nearest-neighbor configurations. We retained the three model families with the highest mean validation macro-F1. The submitted program reproduces those three fixed configurations on the original folds. Because those folds informed selection, their scores describe tuning performance. The test wines were excluded from fitting, but this split had been inspected during development. A fresh test sample would provide a stronger check on generalization.
+Accuracy counts exact matches. For a given score, precision is the fraction of predictions of that score that are correct; recall is the fraction of wines of that score recovered. Balanced accuracy averages recall over the six scores. Macro-F1 averages their F1 values, with $F1_c=2TP_c/(2TP_c+FP_c+FN_c)$. A class with no correct predictions contributes zero.
 
-\subsection*{Reading the performance measures}
-Accuracy counts the fraction of all wines classified exactly. For an individual score, precision measures how many predictions of that score were correct, and recall measures how many wines with that expert score were recovered. Balanced accuracy averages recall across the six classes. Macro-F1 also weights the six classes equally, but accounts for both missed wines and false alarms:
-\[
-F1_c=\frac{2\,TP_c}{2\,TP_c+FP_c+FN_c},\qquad
-\mathrm{macro\mbox{-}F1}=\frac{1}{6}\sum_{c=3}^{8} F1_c .
-\]
-Here $TP_c$, $FP_c$, and $FN_c$ count correct assignments, false assignments, and missed assignments to score $c$. A class with no correct predictions contributes zero to macro-F1.
+\subsection*{What changed when rare classes received more weight?}
+\begin{center}
+{\small\textbf{Table 2.} Five-fold training means. Within each pair only class weighting changes.\par}
+\smallskip
+{\small\begin{tabular}{@{}lrrrr@{}}\toprule
+& \multicolumn{2}{c}{Macro-F1} & \multicolumn{2}{c}{Accuracy}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & Unweighted & Weighted & Unweighted & Weighted\\ \midrule
+ANN & 0.299 & 0.367 & 56.0\% & 50.8\%\\
+RBF-SVM & 0.295 & 0.326 & 59.2\% & 47.8\%\\
+Random forest & 0.279 & 0.325 & 60.4\% & 57.0\%\\ \bottomrule
+\end{tabular}}
+\end{center}
+Weighting improved mean macro-F1 for all three models. The SVM showed the largest drop in accuracy, 11.4 percentage points. All five unweighted ANN fits reached the 2,000-epoch limit, so that comparison applies to the stated training budget. Using macro-F1 as the selection criterion, we refitted the weighted versions on the full training set.
 
 \begin{center}
-\parbox{\linewidth}{\small\textbf{Table 2.} Training cross-validation and held-out test performance. The $\pm$ values are standard deviations across five folds. Bold marks the highest value for each metric.}\par
+{\small\textbf{Table 3.} Weighted models. CV reports mean $\pm$ fold standard deviation.\par}
 \smallskip
 {\small\begin{tabular}{@{}lrrrr@{}}\toprule
 & Training CV & \multicolumn{3}{c}{Test set ($n=272$)}\\
 \cmidrule(lr){3-5}
 Model & Macro-F1 & Accuracy & Balanced accuracy & Macro-F1\\ \midrule
-Weighted ANN & $\mathbf{0.367}\pm0.064$ & 50.4\% & \textbf{35.3\%} & 0.304\\
-Weighted random forest & $0.342\pm0.068$ & \textbf{58.8\%} & 33.3\% & \textbf{0.326}\\
-Gaussian naive Bayes & $0.347\pm0.064$ & 54.4\% & 30.1\% & 0.295\\ \bottomrule
+ANN & $\mathbf{0.367}\pm0.064$ & 50.4\% & 35.3\% & 0.304\\
+RBF-SVM & $0.326\pm0.060$ & 48.5\% & \textbf{36.3\%} & 0.299\\
+Random forest & $0.325\pm0.053$ & \textbf{58.1\%} & 32.7\% & \textbf{0.324}\\ \bottomrule
 \end{tabular}}
 \end{center}
-The ANN ranked first on the training criterion. On the test set the forest classified 23 more wines correctly than the ANN and led it by 0.022 in macro-F1. Gaussian naive Bayes ranked second in accuracy and third in macro-F1. The fold standard deviations describe variation across validation partitions; they are not confidence intervals for differences between models.
+The ANN had the highest mean CV macro-F1. The forest made 21 more exact test predictions than the ANN and 26 more than the SVM. Although the test wines were excluded from fitting, this split had been inspected during development. A fresh test set would give a stronger estimate of performance on new wines.
+
+The difference between the SVM and forest in mean training macro-F1 was less than 0.001, while both fold standard deviations exceeded 0.05. Their training averages alone offer little basis for ranking them.
 
 \newpage
 \subsection*{Which scores explain the differences between models?}
@@ -114,44 +146,46 @@ The ANN ranked first on the training criterion. On the test set the forest class
 \includegraphics[width=.93\linewidth]{report_materials/figure_2_class_recall.png}
 \parbox{.96\linewidth}{\small\textbf{Figure 2.} Recall by expert score on the test set. The counts below each score give the denominators. Points are offset horizontally so that equal values are visible.}
 \end{center}
-The ANN identified 6 of the 11 score-4 wines, compared with 2 for each of the other models (Figure 2). It also assigned score 4 to 27 wines with other expert scores. Its recall for score 4 was therefore $6/11=54.5\%$, while its precision was $6/33=18.2\%$. This distinction explains how the ANN could lead in balanced accuracy while trailing the forest in macro-F1: balanced accuracy rewards the additional recoveries, while F1 also accounts for the false assignments.
+The RBF-SVM identified 7 of 11 score-4 wines (63.6\% recall), compared with 6 for the ANN and 2 for the forest. It also assigned score 4 to 46 wines with other expert scores. Thus only 7 of its 53 predictions of score 4 were correct (13.2\% precision). Balanced accuracy rewards the seven recoveries; macro-F1 also accounts for the false assignments. This helps explain how the SVM led on balanced accuracy yet ranked third on macro-F1.
 
-For the 116 score-5 wines, the forest correctly identified 82, Gaussian naive Bayes identified 73, and the ANN identified 66. On score 6, Gaussian naive Bayes recovered 58 of 107 wines, one more than the forest. Thus the forest's advantage in total correct predictions came mainly from score 5. The forest and ANN both recovered 19 of 33 score-7 wines.
+The forest was strongest on the two most common classes. It identified 79 of 116 score-5 wines and 59 of 107 score-6 wines, compared with 61 and 44 for the SVM. On score 7, the ranking reversed: the SVM recovered 20 of 33 wines, the ANN recovered 19, and the forest recovered 18.
 
 \begin{center}
 \includegraphics[width=\linewidth]{figures/confusion_matrices.png}
 \parbox{\linewidth}{\small\textbf{Figure 3.} Test confusion matrices. Each row gives the expert score and each column the predicted score. Diagonal cells contain exact matches.}
 \end{center}
-The forest predicted 6 for 24 wines scored 5 and predicted 5 for 32 wines scored 6. Those two cells account for 56 of its 112 errors. At the upper extreme, all three models assigned a 7 to every score-8 wine. These errors count as failures under exact classification, but their distance from the expert score is also informative.
+The forest predicted 6 for 29 wines scored 5 and predicted 5 for 32 wines scored 6. These two cells account for 61 of its 114 errors. At the upper extreme, all three models assigned a 7 to every score-8 wine. These errors count as misses under exact classification, although their distance from the expert score is also informative.
+
+The small classes also affect how we read the diagonal: one correct score-4 prediction changes recall by 9.1 percentage points, whereas one correct score-5 prediction changes it by only 0.9 points.
 
 \newpage
 \subsection*{How far were incorrect predictions from the expert score?}
-For each test wine we computed the absolute difference between the predicted score and the expert score. A difference of zero is an exact match, and a difference of one is a miss by one quality level. Table 3 uses the predictions already made by each classifier. This analysis uses the ordering of the quality levels and played no role in choosing or training a model.
+For each test wine we computed the absolute difference between the predicted score and the expert score. A difference of zero is an exact match, and a difference of one is a miss by one quality level. Table 4 uses the predictions already made by each classifier. This analysis uses the ordering of the quality levels and played no role in choosing or training a model.
 
 \begin{center}
-\parbox{.98\linewidth}{\small\textbf{Table 3.} Distance from the expert score for all 272 test wines. The last column includes exact matches and one-point misses.}\par
+\parbox{.98\linewidth}{\small\textbf{Table 4.} Distance from the expert score for all 272 test wines. The last column includes exact matches and one-point misses.}\par
 \smallskip
 {\small\begin{tabular}{@{}lrrrr@{}}\toprule
 Model & Exact & Off by 1 & Off by 2 or more & Within 1 point\\\midrule
 Weighted ANN & 137 & 112 & 23 & 91.5\%\\
-Weighted random forest & 160 & 100 & 12 & 95.6\%\\
-Gaussian naive Bayes & 148 & 100 & 24 & 91.2\%\\\bottomrule
+Weighted RBF-SVM & 132 & 101 & 39 & 85.7\%\\
+Weighted random forest & 158 & 103 & 11 & 96.0\%\\\bottomrule
+
 \end{tabular}}
 \end{center}
-The forest made about half as many errors of two or more points as the other models. Its 95.6\% within-one-point rate also reflects the concentration of scores near the center. For perspective, assigning a 6 to every test wine would already be within one point for all 116 wines scored 5, all 107 scored 6, and all 33 scored 7: $256/272=94.1\%$. Exact accuracy and class-specific results therefore provide important context for the apparently high tolerance-based rates.
+The forest missed by at least two points on 11 wines, compared with 23 for the ANN and 39 for the SVM. Its 96.0\% within-one-point rate also reflects the concentration of scores near the center. For perspective, assigning a 6 to every test wine would already be within one point for all 116 wines scored 5, all 107 scored 6, and all 33 scored 7: $256/272=94.1\%$. Exact accuracy and class-specific results therefore provide important context for the apparently high tolerance-based rates.
 
 \section{Conclusions}
-The choice of metric changed which classifier looked strongest. Under our prespecified training criterion, the weighted ANN had the highest mean macro-F1. On this test split, the weighted forest provided the best combination of exact accuracy and macro-F1 and made the fewest large errors. For someone interested specifically in detecting score-4 wines, the ANN recovered more cases, but its many false assignments would make those predictions less dependable.
+A model that identifies more rare scores can still make fewer correct predictions overall. Training-fold macro-F1 favored the weighted ANN. On the test split, the entropy forest had the highest accuracy and macro-F1 and the fewest errors of two or more points. The RBF-SVM recovered the largest share of score-4 wines, but most wines it labeled 4 had other scores. For a user reviewing wines flagged as low quality, those false alarms would matter as much as the additional cases found.
 
 The weakest evidence concerns the extremes. All models missed the two score-3 wines and the three score-8 wines. One additional correct prediction would move observed recall by 50 percentage points for score 3 or about 33 points for score 8. More independent examples at those levels would make recall estimates more precise. A new evaluation sample with the natural score frequencies would also help determine whether the forest's advantage in exact accuracy persists.
+
+Because all three models predicted the same wines, we can examine where their decisions differed. The forest and SVM both gave the exact score to 109 wines. On 49 others, only the forest was correct in this pair; on 23, only the SVM was correct. Those counts explain the forest's net lead of 26 exact matches. They also show why a higher overall accuracy does not tell us which model will succeed on a particular wine. Testing this trade-off on an independent sample would be especially informative for the wines on which the two methods disagree.
 
 \textbf{Member contributions}\par
 [Member 1 name] --- [actual contribution]\par
 [Member 2 name] --- [actual contribution]\par
 [Member 3 name] --- [actual contribution]
-
-\subsection*{Reference}
-Cortez, P., Cerdeira, A., Almeida, F., Matos, T., and Reis, J. (2009). Modeling wine preferences by data mining from physicochemical properties. \textit{Decision Support Systems}, 47(4), 547--553. doi:10.1016/j.dss.2009.05.016.
 
 \newpage
 \section{Appendix}
@@ -161,14 +195,45 @@ Place \texttt{wine\_project.py}, \texttt{winequality-red-2.csv}, and \texttt{req
 python -m pip install -r requirements.txt
 python wine_project.py
 \end{lstlisting}
-The script writes predictions and metrics to \texttt{results/} and the confusion matrices to \texttt{figures/}. The following terminal output is from a fresh run (scikit-learn 1.8.0).
+The script writes the weighting comparison, test predictions, and metrics to \texttt{results/}. It also produces the recall plot and confusion matrices. The terminal output below summarizes the three weighted fits (scikit-learn 1.8.0).
 {\fontsize{7.3}{9}\selectfont\begin{verbatim}
-                   Model  CV macro-F1  CV std  Test accuracy  Test balanced accuracy  Test macro-F1
-          ANN (balanced)       0.3666  0.0640         0.5037                  0.3533         0.3040
-Random Forest (balanced)       0.3424  0.0677         0.5882                  0.3329         0.3263
-             Gaussian NB       0.3468  0.0641         0.5441                  0.3013         0.2948
+               CV macro-F1  CV std  Test accuracy  Test balanced accuracy  Test macro-F1
+Model
+ANN                 0.3666  0.0640         0.5037                  0.3533         0.3040
+RBF-SVM             0.3259  0.0602         0.4853                  0.3633         0.2990
+Random Forest       0.3251  0.0530         0.5809                  0.3266         0.3243
 \end{verbatim}}
+
 \subsection*{Python source}
 \lstinputlisting[language=Python]{wine_project.py}
-\end{document}
+\subsection*{Detailed test results by expert score}
+Table A1 gives the class-level values used to compute balanced accuracy and macro-F1. Support counts the wines with each expert score. Precision uses the number of predictions of that score as its denominator, so models with the same recall can have different precision.
 
+\begin{center}
+{\small\textbf{Table A1.} Per-class performance of the three weighted models, rounded to three decimals.\par}
+\smallskip
+{\small\begin{tabular}{@{}llrrrr@{}}\toprule
+Model & Score & Support & Precision & Recall & F1\\\midrule
+ANN & 3 & 2 & 0.000 & 0.000 & 0.000\\
+ & 4 & 11 & 0.182 & 0.545 & 0.273\\
+ & 5 & 116 & 0.688 & 0.569 & 0.623\\
+ & 6 & 107 & 0.575 & 0.430 & 0.492\\
+ & 7 & 33 & 0.352 & 0.576 & 0.437\\
+ & 8 & 3 & 0.000 & 0.000 & 0.000\\
+\midrule
+RBF-SVM & 3 & 2 & 0.000 & 0.000 & 0.000\\
+ & 4 & 11 & 0.132 & 0.636 & 0.219\\
+ & 5 & 116 & 0.726 & 0.526 & 0.610\\
+ & 6 & 107 & 0.603 & 0.411 & 0.489\\
+ & 7 & 33 & 0.392 & 0.606 & 0.476\\
+ & 8 & 3 & 0.000 & 0.000 & 0.000\\
+\midrule
+Random Forest & 3 & 2 & 0.000 & 0.000 & 0.000\\
+ & 4 & 11 & 0.286 & 0.182 & 0.222\\
+ & 5 & 116 & 0.669 & 0.681 & 0.675\\
+ & 6 & 107 & 0.573 & 0.551 & 0.562\\
+ & 7 & 33 & 0.439 & 0.545 & 0.486\\
+ & 8 & 3 & 0.000 & 0.000 & 0.000\\
+\bottomrule\end{tabular}}
+\end{center}
+\end{document}

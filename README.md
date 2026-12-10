@@ -1,11 +1,10 @@
 # ESE 4170 Final Project
-Predict the original red wine quality scores (3 through 8) using 11 physicochemical features. Run from this directory:
+
+Predict the six original red wine scores (3 through 8) from 11 physicochemical measurements. Run from this directory:
 
     python -m pip install -r requirements.txt
     python wine_project.py
 
-The script reproduces the final weighted neural network, weighted random forest and Gaussian naive Bayes models. It uses their previously selected hyperparameters from the six-class-analysis experiment. It evaluates those fixed configurations on the same five stratified training folds and the same 272 held-out wines. The reported CV macro-F1 values are tuning scores. Training uses 1,087 wines after removing exact duplicates and making an 80/20 stratified split with seed 42. The test set contains two examples of score 3 and three of score 8.
+After removing exact duplicates, the script uses a stratified split of 1,087 training and 272 test wines (seed 42). On five stratified training folds it compares fixed ANN, RBF-SVM, and entropy random forest configurations with and without inverse-frequency class weights. It refits the weighted versions and evaluates them on the same test wines. The unweighted ANN can reach the specified limit of 2,000 epochs.
 
-See results/model_comparison.csv for the model comparison, results/per_class_metrics.csv for precision and recall by score, and figures/confusion_matrices.png for the three test confusion matrices. The eda figures summarize the deduplicated dataset.
-
-Dataset: Cortez et al. (2009), Modeling wine preferences by data mining from physicochemical properties, Decision Support Systems 47(4), 547-553. DOI 10.1016/j.dss.2009.05.016.
+The training comparison is in results/weighting_comparison.csv. The weighted models' test metrics, per-class metrics, and row-level predictions are in results/. Running the script regenerates the confusion matrices in figures/ and the class recall plot in report_materials/. Compile report.tex from the repository root to include the supplied EDA figure, the model figures, and the Python listing.
