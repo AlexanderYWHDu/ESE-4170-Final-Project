@@ -15,7 +15,8 @@ from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, balanced_accuracy_score,
                              classification_report, f1_score)
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_validate, train_test_split
+from sklearn.model_selection import (GridSearchCV, ParameterGrid, StratifiedKFold, cross_validate,
+                                     train_test_split)
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -129,6 +130,17 @@ def main():
                        "Selected settings": params_text(search.best_params_),
                        "Inner CV macro-F1": search.best_score_})
     pd.DataFrame(tuning).to_csv(output / "selected_settings.csv", index=False)
+
+    # Epochs used by every ANN candidate when fitted on all training wines, to show
+    # which settings reach the 2,000-epoch limit with and without class weights.
+    def epochs(weighted, params):
+        model = classifiers(weighted)["ANN"].set_params(**params).fit(X, y)
+        return {"Weighted": weighted, **{k.removeprefix("model__"): v for k, v in params.items()},
+                "Epochs": model[-1].n_iter_, "Hit limit": model[-1].n_iter_ >= model[-1].max_iter}
+    ann_epochs = joblib.Parallel(n_jobs=-1)(
+        joblib.delayed(epochs)(weighted, params)
+        for weighted in (False, True) for params in ParameterGrid(GRIDS["ANN"]))
+    pd.DataFrame(ann_epochs).to_csv(output / "ann_epochs.csv", index=False)
 
     summary = comparisons.drop_duplicates("Model", keep="last").set_index("Model")
     summary = summary.loc[list(final), ["CV macro-F1", "CV std"]]

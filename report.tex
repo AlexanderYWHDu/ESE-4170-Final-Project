@@ -147,7 +147,7 @@ Random forest & 0.288 & 0.332 & 60.9\% & 56.0\%\\ \bottomrule
 \end{tabular}}
 \end{minipage}
 \end{center}
-Weighting improved mean macro-F1 for all three models and lowered accuracy for all three. These differences combine the effect of weighting with that of retuning: for example, the unweighted forest chose a minimum leaf size of 1 in all five outer folds, whereas the weighted forest chose 4 or 8. The ANN showed both the largest gain in macro-F1 (0.072) and the largest drop in accuracy (8.3 percentage points). Many unweighted ANN fits reached the 2,000-epoch limit, so that comparison applies to the stated training budget. Because macro-F1 was the selection criterion, we kept the weighted version of every model.
+Weighting improved mean macro-F1 for all three models and lowered accuracy for all three. These differences combine the effect of weighting with that of retuning: for example, the unweighted forest chose a minimum leaf size of 1 in all five outer folds, whereas the weighted forest chose 4 or 8. The ANN showed both the largest gain in macro-F1 (0.072) and the largest drop in accuracy (8.3 percentage points). When fitted on all training wines, five of the 24 unweighted ANN settings reached the 2,000-epoch limit and no weighted setting did, so that comparison applies to the stated training budget. Because macro-F1 was the selection criterion, we kept the weighted version of every model.
 
 \begin{center}
 \begin{minipage}{\linewidth}\centering
@@ -231,7 +231,7 @@ Place \texttt{wine\_project.py}, \texttt{winequality-red-2.csv}, and \texttt{req
 python -m pip install -r requirements.txt
 python wine_project.py
 \end{lstlisting}
-The script writes the nested cross-validation results, the selected settings, test predictions, metrics, and McNemar tests to \texttt{results/}. It also produces the recall plot and confusion matrices. A full run takes about six minutes on a ten-core laptop. The terminal output below comes from the run reported here (Python 3.13, scikit-learn 1.8.0, macOS on Apple silicon). Random forest results can differ slightly on other platforms, probably because small floating-point differences change which of two nearly equal splits a tree chooses; we have not confirmed this cause. \texttt{results/environment.txt} records the Python version and the installed version of every package in \texttt{requirements.txt}.
+The script writes the nested cross-validation results, the selected settings, the epochs used by each ANN candidate, test predictions, metrics, and McNemar tests to \texttt{results/}. It also produces the recall plot and confusion matrices. A full run takes about 5--9 minutes on a ten-core Apple silicon Mac. The terminal output below comes from the run reported here (Python 3.13, scikit-learn 1.8.0, macOS on Apple silicon). Random forest results can differ slightly on other platforms, probably because small floating-point differences change which of two nearly equal splits a tree chooses; we have not confirmed this cause. \texttt{results/environment.txt} records the Python version and the installed version of every package in \texttt{requirements.txt}.
 {\fontsize{7.3}{9}\selectfont\begin{verbatim}
                      CV macro-F1  CV std  Test accuracy  Test balanced accuracy  Test macro-F1
 Model
