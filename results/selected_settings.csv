@@ -1,0 +1,4 @@
+Model,Weighted,Selected settings,Inner CV macro-F1
+ANN,True,"alpha=0.1; hidden_layer_sizes=(32,); learning_rate_init=0.001",0.3665928846285239
+RBF-SVM,True,C=100; gamma=0.01,0.32588586875520453
+Random Forest,True,max_depth=None; min_samples_leaf=8,0.3385862443536138
