@@ -3,6 +3,7 @@
 Predict the six original red wine scores (3 through 8) from 11 physicochemical measurements. Run from this directory:
 
     python -m pip install -r requirements.txt
+    python wine_eda.py
     python wine_project.py
 
 After removing exact duplicates, the script uses a stratified split of 1,087 training and 272 test wines (seed 42). In the final run the test wines play no part in choosing settings. An earlier version of the analysis inspected results on the same split, and Figure 1 and the EDA plots use all records, so the test results are a check on the final models rather than a fully independent confirmation.
@@ -19,6 +20,6 @@ Outputs in `results/`:
 - `mcnemar_tests.csv`: paired exact-accuracy comparisons of the three models with each other and with the baseline on the test wines
 - `environment.txt`: Python version, installed version of every package in requirements.txt, and platform used for the run. Random forest results can differ slightly between platforms, probably because of floating-point tie-breaking between nearly equal splits (not confirmed).
 
-The script also regenerates the confusion matrices in `figures/` and the class recall plot in `report_materials/`. Figure 1 (`report_materials/figure_1_wine_profiles.png`) and the `figures/eda_*.png` plots were made separately. Compile `report.tex` from the repository root (for example `tectonic report.tex`). Then rebuild the source archive from every tracked file except the PDF and the archive itself:
+Run `wine_eda.py` to regenerate Figure 1 from the deduplicated records. The model script regenerates the confusion matrices in `figures/` and the recall plot in `report_materials/`. The supplementary correlation heatmap is supplied in `figures/eda_correlation_heatmap.png`. Compile `report.tex` from the repository root (for example `tectonic report.tex`). Then rebuild the source archive from every tracked file except the PDF and the archive itself:
 
     zip -X report_source.zip $(git ls-files | grep -v -x -e report.pdf -e report_source.zip)
